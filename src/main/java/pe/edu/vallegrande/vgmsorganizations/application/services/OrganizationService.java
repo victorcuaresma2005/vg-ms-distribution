@@ -11,5 +11,6 @@ public interface OrganizationService {
     Mono<OrganizationResponse> findById(String id);
     Mono<OrganizationResponse> update(String id, OrganizationRequest request);
     Mono<Void> delete(String id);
+    Mono<Void> restore(String id);
 }
 

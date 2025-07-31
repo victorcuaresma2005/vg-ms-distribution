@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
+ 
  * Configuración de OpenAPI/Swagger para el microservicio de organizaciones
  */
 @Configuration

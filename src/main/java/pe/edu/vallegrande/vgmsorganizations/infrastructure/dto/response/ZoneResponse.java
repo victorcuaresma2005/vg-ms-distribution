@@ -13,5 +13,4 @@ public class ZoneResponse {
     private String zoneName;
     private String description;
     private String status;
-    private List<StreetResponse> streets;
 }

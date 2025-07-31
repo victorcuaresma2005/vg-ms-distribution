@@ -15,17 +15,34 @@ spring:
 server:
      port: 8081
      servlet:
-          context-path: /
-
-# =============================================================================
-# CONFIGURACIÓN CORS - ACCESO DESDE CUALQUIER ORIGEN
-# =============================================================================
+          context-path: /jass/ms-organizations
+     forward-headers-strategy: framework
 cors:
      allowed-origins: "*"
-     allowed-methods: "*"
+     allowed-methods: GET,POST,PUT,DELETE,PATCH,OPTIONS,HEAD
      allowed-headers: "*"
-     allow-credentials: false
+     allow-credentials: true
      max-age: 3600
+
+
+# =============================================================================
+# CONFIGURACIÓN DE DOCUMENTACIÓN (OpenAPI/Swagger)
+# =============================================================================
+springdoc:
+     api-docs:
+          path: /v3/api-docs
+          enabled: true
+
+     swagger-ui:
+          path: /swagger-ui.html
+          try-it-out-enabled: true
+          operations-sorter: method
+          tags-sorter: alpha
+          display-request-duration: true
+          disable-swagger-default-url: true
+
+     show-actuator: false
+
 
 # =============================================================================
 # INFORMACIÓN DE LA APLICACIÓN
@@ -36,29 +53,7 @@ app:
      version: 2.0.0
      organization: Valle Grande
 
-# =============================================================================
-# CONFIGURACIÓN JWT
-# =============================================================================
-jwt:
-     secret: ${JWT_SECRET}
-     expiration: ${JWT_EXPIRATION}
-     refresh-expiration: ${JWT_REFRESH_EXPIRATION}
-     issuer: ${JWT_ISSUER}
 
-# =============================================================================
-# CONFIGURACIÓN DE SEGURIDAD
-# =============================================================================
-security:
-     password:
-          min-length: 8
-          require-uppercase: true
-          require-lowercase: true
-          require-numbers: true
-          require-special-chars: false
-
-     login:
-          max-attempts: 5
-          lockout-duration: 300000
 
 # =============================================================================
 # CONFIGURACIÓN DE CLIENTES EXTERNOS (OTROS MICROSERVICIOS)
@@ -74,29 +69,6 @@ microservices:
           url: ${MS_INFRAESTRUCTURA_URL}
           timeout: 5000
 
-# =============================================================================
-# CONFIGURACIÓN DE DOCUMENTACIÓN (OpenAPI/Swagger)
-# =============================================================================
-springdoc:
-     api-docs:
-          path: /v3/api-docs
-          enabled: true
-
-     swagger-ui:
-          path: /swagger-ui/index.html
-          try-it-out-enabled: true
-          operations-sorter: method
-          tags-sorter: alpha
-          display-request-duration: true
-
-     show-actuator: false
-
-     info:
-          title: ${APP_NAME}
-          description: ${APP_DESCRIPTION}
-          version: ${APP_VERSION}
-          contact:
-               name: ${APP_CONTACT_NAME}
 
 # =============================================================================
 # CONFIGURACIÓN DE ACTUATOR (MONITOREO)
@@ -127,7 +99,6 @@ logging:
           root: INFO
           pe.edu.vallegrande: DEBUG
           org.springframework.data.mongodb: DEBUG
-          org.springframework.security: DEBUG
           reactor.netty: INFO
 
      pattern:

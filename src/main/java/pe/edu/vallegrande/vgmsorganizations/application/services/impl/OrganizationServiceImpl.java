@@ -22,31 +22,33 @@ public class OrganizationServiceImpl extends OrganizationService {
     private final ZoneRepository zoneRepository;
     private final StreetRepository streetRepository;
 
-    @Override
-    public Mono<OrganizationResponse> create(OrganizationRequest request) {
-        Organization organization = Organization.builder()
-                .organizationCode(request.getOrganizationCode())
-                .organizationName(request.getOrganizationName())
-                .legalRepresentative(request.getLegalRepresentative())
-                .address(request.getAddress())
-                .phone(request.getPhone())
-                .status(Constants.ACTIVE) // Estado por defecto
-                .createdAt(Instant.now())
-                .updatedAt(Instant.now())
-                .build();
+   @Override
+public Mono<OrganizationResponse> create(OrganizationRequest request) {
+    return generateNextCode()
+            .flatMap(code -> {
+                Organization organization = Organization.builder()
+                        .organizationCode(code) // Código generado automáticamente
+                        .organizationName(request.getOrganizationName())
+                        .legalRepresentative(request.getLegalRepresentative())
+                        .address(request.getAddress())
+                        .phone(request.getPhone())
+                        .status(Constants.ACTIVE)
+                        .createdAt(Instant.now())
+                        .updatedAt(Instant.now())
+                        .build();
 
-        return organizationRepository.save(organization)
-                .map(saved -> OrganizationResponse.builder()
-                        .organizationId(saved.getOrganizationId())
-                        .organizationCode(saved.getOrganizationCode())
-                        .organizationName(saved.getOrganizationName())
-                        .legalRepresentative(saved.getLegalRepresentative())
-                        .address(saved.getAddress())
-                        .phone(saved.getPhone())
-                        .status(saved.getStatus())
-                        .zones(List.of())
-                        .build());
-    }
+                return organizationRepository.save(organization);
+            })
+            .map(saved -> OrganizationResponse.builder()
+                    .organizationId(saved.getOrganizationId())
+                    .organizationCode(saved.getOrganizationCode())
+                    .organizationName(saved.getOrganizationName())
+                    .legalRepresentative(saved.getLegalRepresentative())
+                    .address(saved.getAddress())
+                    .phone(saved.getPhone())
+                    .status(saved.getStatus())
+                    .build());
+}
 
     @Override
     public Flux<OrganizationResponse> findAll() {
@@ -64,7 +66,8 @@ public class OrganizationServiceImpl extends OrganizationService {
     public Mono<OrganizationResponse> update(String id, OrganizationRequest request) {
         return organizationRepository.findById(id)
                 .flatMap(existing -> {
-                    existing.setOrganizationCode(request.getOrganizationCode());
+                    // Mantener el código existente, solo actualizar los otros campos
+                    // existing.setOrganizationCode(request.getOrganizationCode()); // NO actualizar el código
                     existing.setOrganizationName(request.getOrganizationName());
                     existing.setLegalRepresentative(request.getLegalRepresentative());
                     existing.setAddress(request.getAddress());
@@ -86,7 +89,17 @@ public class OrganizationServiceImpl extends OrganizationService {
                 })
                 .then();
     }
-
+    @Override
+    public Mono<Void> restore(String id) {
+        return organizationRepository.findById(id)
+                .switchIfEmpty(Mono.error(new RuntimeException("Organización no encontrada")))
+                .flatMap(org -> {
+                    org.setStatus(Constants.ACTIVE); // Restore
+                    org.setUpdatedAt(Instant.now());
+                    return organizationRepository.save(org);
+                })
+                .then();
+    }
     private Mono<OrganizationResponse> mapToOrganizationResponse(Organization org) {
         return zoneRepository.findAllByOrganizationId(org.getOrganizationId())
                 .flatMap(zone -> streetRepository.findAllByZoneId(zone.getZoneId())
@@ -104,7 +117,6 @@ public class OrganizationServiceImpl extends OrganizationService {
                                 .zoneName(zone.getZoneName())
                                 .description(zone.getDescription())
                                 .status(zone.getStatus())
-                                .streets(streets)
                                 .build()))
                 .collectList()
                 .map(zones -> OrganizationResponse.builder()
@@ -115,7 +127,21 @@ public class OrganizationServiceImpl extends OrganizationService {
                         .address(org.getAddress())
                         .phone(org.getPhone())
                         .status(org.getStatus())
-                        .zones(zones)
                         .build());
     }
+
+     private Mono<String> generateNextCode() {
+        return organizationRepository.findAll()
+                .sort((s1, s2) -> s2.getOrganizationCode().compareTo(s1.getOrganizationCode()))
+                .next()
+                .map(last -> {
+                    String lastCode = last.getOrganizationCode();
+                    int number = Integer.parseInt(lastCode.replace("JASS", ""));
+                    return String.format("JASS%03d", number + 1);
+                })
+                .defaultIfEmpty("JASS001");
+    }
+
+
+
 }

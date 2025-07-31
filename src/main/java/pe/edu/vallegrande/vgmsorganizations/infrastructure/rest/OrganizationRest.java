@@ -26,46 +26,17 @@ public class OrganizationRest {
     private final StreetRepository streetRepository;
 
     @PostMapping
-    public Mono<OrganizationResponse> create(@RequestBody OrganizationRequest request) {
-        return organizationService.create(request);
+    public Mono<ResponseDto<OrganizationResponse>> create(@RequestBody OrganizationRequest request) {
+        return organizationService.create(request)
+                .map(response -> new ResponseDto<>(true, response))
+                .onErrorResume(e -> Mono.just(
+                        new ResponseDto<>(false,
+                                new ErrorMessage(500, "Error al crear la organización", e.getMessage()))
+                ));
     }
 
     @GetMapping
-    public Flux<OrganizationResponse> findAll() {
-        return organizationService.findAll();
-    }
-
-    @GetMapping("/{id}")
-    public Mono<OrganizationResponse> findById(@PathVariable String id) {
-        return organizationService.findById(id);
-    }
-
-    @PutMapping("/{id}")
-    public Mono<OrganizationResponse> update(@PathVariable String id, @RequestBody OrganizationRequest request) {
-        return organizationService.update(id, request);
-    }
-
-    @DeleteMapping("/{id}")
-    public Mono<Void> delete(@PathVariable String id) {
-        return organizationService.delete(id);
-    }
-
-    // 🔹 Endpoint 1: Organización con zonas y calles
-    @GetMapping("/full")
-    public Flux<OrganizationResponse> getFullStructure() {
-        return organizationService.findAll();
-    }
-
-    // 🔹 Endpoint 2: Calles de una organización
-    @GetMapping("/{orgId}/streets")
-    public Flux<Street> getStreetsByOrganization(@PathVariable String orgId) {
-        return zoneRepository.findAllByOrganizationId(orgId)
-                .flatMap(zone -> streetRepository.findAllByZoneId(zone.getZoneId()));
-    }
-
-    // 🔹 Nuevo Endpoint: Lista con estructura ResponseDto
-    @GetMapping("/list")
-    public Mono<ResponseDto<List<OrganizationResponse>>> findAllWithResponseDto() {
+    public Mono<ResponseDto<List<OrganizationResponse>>> findAll() {
         return organizationService.findAll()
                 .collectList()
                 .map(responses -> new ResponseDto<>(true, responses))
@@ -73,5 +44,92 @@ public class OrganizationRest {
                         new ResponseDto<>(false,
                                 new ErrorMessage(500, "Error al obtener las organizaciones", e.getMessage()))
                 ));
+    }
+
+    @GetMapping("/{id}")
+    public Mono<ResponseDto<OrganizationResponse>> findById(@PathVariable String id) {
+        return organizationService.findById(id)
+                .map(response -> new ResponseDto<>(true, response))
+                .onErrorResume(e -> Mono.just(
+                        new ResponseDto<>(false,
+                                new ErrorMessage(500, "Error al obtener la organización", e.getMessage()))
+                ));
+    }
+
+    @PutMapping("/{id}")
+    public Mono<ResponseDto<OrganizationResponse>> update(@PathVariable String id, @RequestBody OrganizationRequest request) {
+        return organizationService.update(id, request)
+                .map(response -> new ResponseDto<>(true, response))
+                .onErrorResume(e -> Mono.just(
+                        new ResponseDto<>(false,
+                                new ErrorMessage(500, "Error al actualizar la organización", e.getMessage()))
+                ));
+    }
+
+    @DeleteMapping("/delete/{id}")
+    public Mono<ResponseDto<Void>> delete(@PathVariable String id) {
+        return organizationService.delete(id)
+                .then(Mono.just(new ResponseDto<Void>(true, (Void) null)))
+                .onErrorResume(e -> Mono.just(
+                        new ResponseDto<Void>(false,
+                                new ErrorMessage(500, "Error al eliminar la organización", e.getMessage()))
+                ));
+    }
+
+    @PatchMapping("/restore/{id}")
+    public Mono<ResponseDto<Void>> restore(@PathVariable String id) {
+        return organizationService.restore(id)
+                .then(Mono.just(new ResponseDto<Void>(true, (Void) null)))
+                .onErrorResume(e -> Mono.just(
+                        new ResponseDto<>(false,
+                                new ErrorMessage(500, "Error al restaurar la organización", e.getMessage()))
+                ));
+    }
+
+    // 🔹 Endpoint 1: Organización con zonas y calles
+    @GetMapping("/full")
+    public Mono<ResponseDto<List<OrganizationResponse>>> getFullStructure() {
+        return organizationService.findAll()
+                .collectList()
+                .map(responses -> new ResponseDto<>(true, responses))
+                .onErrorResume(e -> Mono.just(
+                        new ResponseDto<>(false,
+                                new ErrorMessage(500, "Error al obtener la estructura completa", e.getMessage()))
+                ));
+    }
+
+    // 🔹 Endpoint 2: Calles de una organización
+    @GetMapping("/{orgId}/streets")
+    public Mono<ResponseDto<List<Street>>> getStreetsByOrganization(@PathVariable String orgId) {
+        return streetRepository.findAll()
+                .filter(street -> street.getZoneId() != null)
+                .collectList()
+                .map(streets -> new ResponseDto<>(true, streets))
+                .onErrorResume(e -> Mono.just(
+                        new ResponseDto<>(false,
+                                new ErrorMessage(500, "Error al obtener las calles", e.getMessage()))
+                ));
+    }
+
+    // =============================================================================
+    // ENDPOINTS DE PRUEBA PARA DEMOSTRACIÓN
+    // =============================================================================
+
+    @GetMapping("/admin-only")
+    public Mono<ResponseDto<String>> adminOnlyEndpoint() {
+        return Mono.just(new ResponseDto<>(true, 
+            "✅ Solo administradores pueden acceder a este endpoint"));
+    }
+
+    @GetMapping("/user-data")
+    public Mono<ResponseDto<String>> userDataEndpoint() {
+        return Mono.just(new ResponseDto<>(true, 
+            "✅ Usuarios y administradores pueden acceder a este endpoint"));
+    }
+
+    @GetMapping("/public-info")
+    public Mono<ResponseDto<String>> publicInfoEndpoint() {
+        return Mono.just(new ResponseDto<>(true, 
+            "✅ Cualquier usuario puede acceder a este endpoint"));
     }
 }

@@ -15,4 +15,6 @@ public abstract class OrganizationService {
     public abstract Mono<OrganizationResponse> update(String id, OrganizationRequest request);
 
     public abstract Mono<Void> delete(String id);
+
+    public abstract Mono<Void> restore(String id);
 }

@@ -11,42 +11,35 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Configuración global de CORS para WebFlux - ACCESO UNIVERSAL
- * Esta configuración permite el acceso desde cualquier origen web
- * Configuración actualizada para máxima compatibilidad y acceso abierto
+ * Configuración global de CORS para el microservicio de organizaciones
  */
+
 @Configuration
 public class CorsConfig {
 
-    @Bean
-    public CorsWebFilter corsWebFilter() {
-        CorsConfiguration corsConfiguration = new CorsConfiguration();
+     @Bean
+     public CorsWebFilter corsWebFilter() {
+          CorsConfiguration corsConfiguration = new CorsConfiguration();
 
-        // Permitir cualquier origen - Configuración abierta para acceso universal
-        corsConfiguration.setAllowedOriginPatterns(Arrays.asList("*"));
+          // Permitir todos los orígenes
+          corsConfiguration.setAllowedOriginPatterns(Arrays.asList("*"));
 
-        // Permitir cualquier método HTTP
-        corsConfiguration.setAllowedMethods(Arrays.asList("*"));
+          // Permitir todos los métodos HTTP
+          corsConfiguration.setAllowedMethods(Arrays.asList(
+                    "GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"));
 
-        // Permitir cualquier header
-        corsConfiguration.setAllowedHeaders(Arrays.asList("*"));
+          // Permitir todos los headers
+          corsConfiguration.setAllowedHeaders(Arrays.asList("*"));
 
-        corsConfiguration.setExposedHeaders(Arrays.asList(
-                "Access-Control-Allow-Origin", "Access-Control-Allow-Credentials",
-                "Authorization", "Content-Disposition", "X-Total-Count",
-                "X-Page-Number", "X-Page-Size"));
+          // Permitir credenciales
+          corsConfiguration.setAllowCredentials(true);
 
-        // Nota: Al usar allowCredentials=true con origins="*", se deben usar
-        // allowedOriginPatterns
-        // Para acceso completamente abierto, se podría cambiar a allowCredentials=false
-        corsConfiguration.setAllowCredentials(false);
+          // Tiempo de cache para preflight requests
+          corsConfiguration.setMaxAge(3600L);
 
-        corsConfiguration.setMaxAge(3600L);
+          UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+          source.registerCorsConfiguration("/**", corsConfiguration);
 
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", corsConfiguration);
-
-        return new CorsWebFilter(source);
-    }
+          return new CorsWebFilter(source);
+     }
 }
-
