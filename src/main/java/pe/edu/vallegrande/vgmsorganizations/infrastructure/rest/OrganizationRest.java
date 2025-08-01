@@ -86,17 +86,6 @@ public class OrganizationRest {
                 ));
     }
 
-    // 🔹 Endpoint 1: Organización con zonas y calles
-    @GetMapping("/full")
-    public Mono<ResponseDto<List<OrganizationResponse>>> getFullStructure() {
-        return organizationService.findAll()
-                .collectList()
-                .map(responses -> new ResponseDto<>(true, responses))
-                .onErrorResume(e -> Mono.just(
-                        new ResponseDto<>(false,
-                                new ErrorMessage(500, "Error al obtener la estructura completa", e.getMessage()))
-                ));
-    }
 
     // 🔹 Endpoint 2: Calles de una organización
     @GetMapping("/{orgId}/streets")
@@ -111,25 +100,4 @@ public class OrganizationRest {
                 ));
     }
 
-    // =============================================================================
-    // ENDPOINTS DE PRUEBA PARA DEMOSTRACIÓN
-    // =============================================================================
-
-    @GetMapping("/admin-only")
-    public Mono<ResponseDto<String>> adminOnlyEndpoint() {
-        return Mono.just(new ResponseDto<>(true, 
-            "✅ Solo administradores pueden acceder a este endpoint"));
-    }
-
-    @GetMapping("/user-data")
-    public Mono<ResponseDto<String>> userDataEndpoint() {
-        return Mono.just(new ResponseDto<>(true, 
-            "✅ Usuarios y administradores pueden acceder a este endpoint"));
-    }
-
-    @GetMapping("/public-info")
-    public Mono<ResponseDto<String>> publicInfoEndpoint() {
-        return Mono.just(new ResponseDto<>(true, 
-            "✅ Cualquier usuario puede acceder a este endpoint"));
-    }
 }
