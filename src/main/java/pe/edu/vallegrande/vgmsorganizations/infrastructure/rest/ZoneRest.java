@@ -14,7 +14,7 @@ import java.util.List;
 
 @CrossOrigin("*")
 @RestController
-@RequestMapping("/api/zones")
+@RequestMapping("/api/v1/zones")
 @RequiredArgsConstructor
 public class ZoneRest {
 

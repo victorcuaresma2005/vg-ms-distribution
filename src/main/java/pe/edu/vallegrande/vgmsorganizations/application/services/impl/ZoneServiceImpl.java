@@ -111,6 +111,7 @@ public class ZoneServiceImpl implements ZoneService {
     private ZoneResponse mapToResponse(Zone zone) {
         return ZoneResponse.builder()
                 .zoneId(zone.getZoneId())
+                .organizationId(zone.getOrganizationId())
                 .zoneCode(zone.getZoneCode())
                 .zoneName(zone.getZoneName())
                 .description(zone.getDescription())

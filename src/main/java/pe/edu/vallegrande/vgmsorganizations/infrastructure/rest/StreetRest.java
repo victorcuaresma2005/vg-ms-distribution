@@ -14,7 +14,7 @@ import java.util.List;
 
 @CrossOrigin("*")
 @RestController
-@RequestMapping("/api/streets")
+@RequestMapping("/api/v1/streets")
 @RequiredArgsConstructor
 public class StreetRest {
 

@@ -53,6 +53,17 @@ public Mono<OrganizationResponse> create(OrganizationRequest request) {
     @Override
     public Flux<OrganizationResponse> findAll() {
         return organizationRepository.findAllByStatus(Constants.ACTIVE) // Mostrar solo activos
+                .flatMap(org -> {
+                    // Si la organización no tiene código, generarlo
+                    if (org.getOrganizationCode() == null || org.getOrganizationCode().isEmpty()) {
+                        return generateNextCode()
+                                .flatMap(code -> {
+                                    org.setOrganizationCode(code);
+                                    return organizationRepository.save(org);
+                                });
+                    }
+                    return Mono.just(org);
+                })
                 .flatMap(this::mapToOrganizationResponse);
     }
 
@@ -105,18 +116,22 @@ public Mono<OrganizationResponse> create(OrganizationRequest request) {
                 .flatMap(zone -> streetRepository.findAllByZoneId(zone.getZoneId())
                         .map(street -> StreetResponse.builder()
                                 .streetId(street.getStreetId())
+                                .zoneId(street.getZoneId())
                                 .streetCode(street.getStreetCode())
                                 .streetName(street.getStreetName())
                                 .streetType(street.getStreetType())
                                 .status(street.getStatus())
+                                .createdAt(street.getCreatedAt())
                                 .build())
                         .collectList()
                         .map(streets -> ZoneResponse.builder()
                                 .zoneId(zone.getZoneId())
+                                .organizationId(zone.getOrganizationId())
                                 .zoneCode(zone.getZoneCode())
                                 .zoneName(zone.getZoneName())
                                 .description(zone.getDescription())
                                 .status(zone.getStatus())
+                                .streets(streets)
                                 .build()))
                 .collectList()
                 .map(zones -> OrganizationResponse.builder()
@@ -127,17 +142,26 @@ public Mono<OrganizationResponse> create(OrganizationRequest request) {
                         .address(org.getAddress())
                         .phone(org.getPhone())
                         .status(org.getStatus())
+                        .zones(zones)
                         .build());
     }
 
      private Mono<String> generateNextCode() {
         return organizationRepository.findAll()
+                .filter(org -> org.getOrganizationCode() != null && !org.getOrganizationCode().isEmpty())
                 .sort((s1, s2) -> s2.getOrganizationCode().compareTo(s1.getOrganizationCode()))
                 .next()
                 .map(last -> {
                     String lastCode = last.getOrganizationCode();
-                    int number = Integer.parseInt(lastCode.replace("JASS", ""));
-                    return String.format("JASS%03d", number + 1);
+                    if (lastCode != null && lastCode.startsWith("JASS")) {
+                        try {
+                            int number = Integer.parseInt(lastCode.replace("JASS", ""));
+                            return String.format("JASS%03d", number + 1);
+                        } catch (NumberFormatException e) {
+                            return "JASS001";
+                        }
+                    }
+                    return "JASS001";
                 })
                 .defaultIfEmpty("JASS001");
     }

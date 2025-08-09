@@ -16,4 +16,5 @@ public class OrganizationResponse {
     private String address;
     private String phone;
     private Constants status; // ✅ Tipo corregido
+    private List<ZoneResponse> zones;
 }
