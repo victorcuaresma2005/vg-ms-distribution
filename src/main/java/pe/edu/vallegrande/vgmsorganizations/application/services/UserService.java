@@ -1,6 +1,7 @@
 package pe.edu.vallegrande.vgmsorganizations.application.services;
 
 import pe.edu.vallegrande.vgmsorganizations.domain.models.User;
+import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.external.CreateAdminResponse;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.request.UserCreateRequest;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.response.UserResponse;
 import reactor.core.publisher.Flux;
@@ -16,4 +17,7 @@ public interface UserService {
     Mono<Void> delete(String id);
     Mono<User> activate(String id);
     Mono<User> deactivate(String id);
+    
+    // Método para crear administradores usando MS-USERS
+    Mono<CreateAdminResponse> createAdmin(UserCreateRequest userRequest, String organizationId);
 }

@@ -8,12 +8,15 @@ spring:
           resources:
                cache:
                     period: 0
-     # security:
-     #      oauth2:
-     #           resourceserver:
-     #                jwt:
-     #                     issuer-uri: http://localhost:8080/realms/Prs-Organizations
-     #                     jwk-set-uri: http://localhost:8080/realms/Prs-Organizations/protocol/openid-connect/certs
+
+  # OAuth2 Resource Server JWT Configuration (basado en repositorio de referencia)
+     security:
+       oauth2:
+         resourceserver:
+           jwt:
+             issuer-uri: https://auth-jass.ddns.net/realms/${KEYCLOAK_REALM:sistema-jass}
+             jwk-set-uri: https://auth-jass.ddns.net/realms/${KEYCLOAK_REALM:sistema-jass}/protocol/openid-connect/certs
+
 # =============================================================================
 # CONFIGURACIÓN DEL SERVIDOR
 # =============================================================================
@@ -64,16 +67,13 @@ app:
 # CONFIGURACIÓN DE CLIENTES EXTERNOS (OTROS MICROSERVICIOS)
 # =============================================================================
 microservices:
-     organization:
-          name: ms-organizaciones
-          url: ${MS_ORGANIZACIONES_URL}
-          timeout: 5000
-
-     infrastructure:
-          name: ms-infraestructura
-          url: ${MS_INFRAESTRUCTURA_URL}
-          timeout: 5000
-
+     users:
+          name: ms-users
+          base-url: ${MS_USERS_URL:https://lab.vallegrande.edu.pe/jass/ms-users}
+          endpoints:
+               create-admin: /internal/organizations/{organizationId}/create-admin
+               validate: /internal/users/validate
+          timeout: 10000
 
 # =============================================================================
 # CONFIGURACIÓN DE ACTUATOR (MONITOREO)
@@ -114,6 +114,23 @@ logging:
           name: logs/users-authentication.log
           max-size: 10MB
           max-history: 10
+
+
+## =============================================================================
+## CONFIGURACIÓN DEL LOGGING
+## =============================================================================
+#loggin:
+#  level:
+#    root: INFO
+#    pe.edu.vallegrande: DEBUG
+#    org.springframework.data.mongodb: DEBUG
+#    reactor.netty: INFO
+#    org.keycloack: DEBUG
+#
+#  pattern:
+#    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+#    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
 
 # =============================================================================
 # CONFIGURACIÓN DE VALIDACIÓN

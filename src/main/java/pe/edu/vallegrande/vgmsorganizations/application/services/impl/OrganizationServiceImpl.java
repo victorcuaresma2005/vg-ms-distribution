@@ -1,26 +1,32 @@
 package pe.edu.vallegrande.vgmsorganizations.application.services.impl;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import pe.edu.vallegrande.vgmsorganizations.domain.enums.Constants;
 import pe.edu.vallegrande.vgmsorganizations.domain.models.Organization;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.request.OrganizationRequest;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.response.*;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.repository.*;
-import pe.edu.vallegrande.vgmsorganizations.infrastructure.service.OrganizationService;
+import pe.edu.vallegrande.vgmsorganizations.application.services.OrganizationService;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-public class OrganizationServiceImpl extends OrganizationService {
+public class OrganizationServiceImpl implements OrganizationService {
 
     private final OrganizationRepository organizationRepository;
     private final ZoneRepository zoneRepository;
     private final StreetRepository streetRepository;
+
+    // Inyectamos las propiedades del archivo de configuración
+    @Value("${microservices.users.base-url}")
+    private String userServiceUri;
+    @Value("${microservices.users.timeout}")
+    private int userServiceTimeout;
 
    @Override
 public Mono<OrganizationResponse> create(OrganizationRequest request) {
