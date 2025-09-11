@@ -100,6 +100,58 @@ public class SuperAdminRest {
                 });
     }
 
+    @PutMapping("/organizations/{id}")
+    @Operation(summary = "Actualizar organización", description = "Endpoint público para actualizar una organización existente")
+    public Mono<ResponseDto<OrganizationResponse>> updateOrganization(
+            @PathVariable String id,
+            @Valid @RequestBody OrganizationRequest request) {
+        log.info("Updating organization with ID: {}", id);
+        
+        return organizationService.update(id, request)
+                .map(organization -> new ResponseDto<>(true, organization))
+                .onErrorResume(e -> {
+                    log.error("Error updating organization {}: {}", id, e.getMessage());
+                    return Mono.just(new ResponseDto<>(false,
+                            new ErrorMessage(HttpStatus.BAD_REQUEST.value(),
+                                    "Error updating organization",
+                                    e.getMessage())));
+                });
+    }
+
+    @DeleteMapping("/organizations/{id}")
+    @Operation(summary = "Eliminar organización", description = "Endpoint público para eliminar (desactivar) una organización")
+    public Mono<ResponseDto<String>> deleteOrganization(
+            @PathVariable String id) {
+        log.info("Deleting organization with ID: {}", id);
+        
+        return organizationService.delete(id)
+                .map(result -> new ResponseDto<>(true, "Organization deleted successfully"))
+                .onErrorResume(e -> {
+                    log.error("Error deleting organization {}: {}", id, e.getMessage());
+                    return Mono.just(new ResponseDto<>(false,
+                            new ErrorMessage(HttpStatus.BAD_REQUEST.value(),
+                                    "Error deleting organization",
+                                    e.getMessage())));
+                });
+    }
+
+    @PatchMapping("/organizations/{id}/restore")
+    @Operation(summary = "Restaurar organización", description = "Endpoint público para restaurar una organización eliminada")
+    public Mono<ResponseDto<String>> restoreOrganization(
+            @PathVariable String id) {
+        log.info("Restoring organization with ID: {}", id);
+        
+        return organizationService.restore(id)
+                .map(result -> new ResponseDto<>(true, "Organization restored successfully"))
+                .onErrorResume(e -> {
+                    log.error("Error restoring organization {}: {}", id, e.getMessage());
+                    return Mono.just(new ResponseDto<>(false,
+                            new ErrorMessage(HttpStatus.BAD_REQUEST.value(),
+                                    "Error restoring organization",
+                                    e.getMessage())));
+                });
+    }
+
     @GetMapping("/organizations/statistics")
     @Operation(summary = "Estadísticas generales", description = "Endpoint público para ver estadísticas generales")
     public Mono<ResponseDto<Object>> getStatistics() {

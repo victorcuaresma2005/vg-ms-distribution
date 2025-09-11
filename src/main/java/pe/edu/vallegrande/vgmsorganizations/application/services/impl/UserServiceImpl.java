@@ -12,7 +12,6 @@ import pe.edu.vallegrande.vgmsorganizations.domain.models.User;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.adapter.out.UserAuthClient;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.external.CreateAdminRequest;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.external.CreateAdminResponse;
-import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.external.ValidateUserRequest;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.request.UserCreateRequest;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.response.UserResponse;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.exception.CustomException;

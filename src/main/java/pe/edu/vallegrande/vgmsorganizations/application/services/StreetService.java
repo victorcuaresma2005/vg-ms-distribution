@@ -1,6 +1,5 @@
 package pe.edu.vallegrande.vgmsorganizations.application.services;
 
-import pe.edu.vallegrande.vgmsorganizations.domain.models.Street;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.request.StreetRequest;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.response.StreetResponse;
 import reactor.core.publisher.Flux;
