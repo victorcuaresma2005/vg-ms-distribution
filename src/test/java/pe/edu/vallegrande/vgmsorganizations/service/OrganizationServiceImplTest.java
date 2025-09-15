@@ -3,6 +3,8 @@ package pe.edu.vallegrande.vgmsorganizations.service;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -53,6 +55,44 @@ class OrganizationServiceImplTest {
                 .createdAt(Instant.now())
                 .updatedAt(Instant.now())
                 .build();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "Org Test 1, Rep Test 1, Address 1, 123456789",
+        "Org Test 2, Rep Test 2, Address 2, 987654321",
+        "Org Test 3, Rep Test 3, Address 3, 555555555"
+    })
+    void create_shouldGenerateNextCodeAndSave_withDifferentInputs(String orgName, String legalRep, String address, String phone) {
+        System.out.println("Ejecutando: create_shouldGenerateNextCodeAndSave_withDifferentInputs");
+        OrganizationRequest request = new OrganizationRequest();
+        request.setOrganizationName(orgName);
+        request.setLegalRepresentative(legalRep);
+        request.setAddress(address);
+        request.setPhone(phone);
+
+        Organization last = baseOrg;
+        when(organizationRepository.findAll()).thenReturn(Flux.just(last));
+
+        Organization saved = Organization.builder()
+                .organizationId("org-2")
+                .organizationCode("JASS010")
+                .organizationName(request.getOrganizationName())
+                .legalRepresentative(request.getLegalRepresentative())
+                .address(request.getAddress())
+                .phone(request.getPhone())
+                .status(Constants.ACTIVE)
+                .createdAt(Instant.now())
+                .updatedAt(Instant.now())
+                .build();
+        when(organizationRepository.save(any(Organization.class))).thenReturn(Mono.just(saved));
+
+        Mono<OrganizationResponse> result = organizationService.create(request);
+
+        StepVerifier.create(result)
+                .expectNextMatches(resp -> "JASS010".equals(resp.getOrganizationCode()) &&
+                        request.getOrganizationName().equals(resp.getOrganizationName()))
+                .verifyComplete();
     }
 
     @Test
@@ -165,4 +205,4 @@ class OrganizationServiceImplTest {
         StepVerifier.create(organizationService.delete("org-1"))
                 .verifyComplete();
     }
-}   
+}
