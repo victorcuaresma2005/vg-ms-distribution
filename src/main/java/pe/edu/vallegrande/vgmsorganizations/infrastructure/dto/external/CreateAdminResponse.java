@@ -1,6 +1,7 @@
 package pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.external;
 
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
@@ -11,6 +12,7 @@ import java.time.LocalDateTime;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder // <--- Added this annotation
 public class CreateAdminResponse {
     
     private String userId;

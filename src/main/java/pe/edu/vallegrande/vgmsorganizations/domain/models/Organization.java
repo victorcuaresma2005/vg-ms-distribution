@@ -24,6 +24,7 @@ public class Organization {
     private String legalRepresentative;
     private String address;
     private String phone;
+    private String logo; // Campo para la URL del logo
 
     private Constants status = Constants.ACTIVE; // Enum en vez de String
 

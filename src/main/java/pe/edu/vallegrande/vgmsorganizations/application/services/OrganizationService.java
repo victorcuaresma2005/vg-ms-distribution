@@ -2,6 +2,7 @@ package pe.edu.vallegrande.vgmsorganizations.application.services;
 
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.request.OrganizationRequest;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.response.OrganizationResponse;
+import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.response.OrganizationWithAdminsResponse;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -12,5 +13,5 @@ public interface OrganizationService {
     Mono<OrganizationResponse> update(String id, OrganizationRequest request);
     Mono<Void> delete(String id);
     Mono<Void> restore(String id);
+    Flux<OrganizationWithAdminsResponse> getOrganizationsWithAdmins();
 }
-

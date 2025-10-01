@@ -1,47 +1,110 @@
 package pe.edu.vallegrande.vgmsorganizations.application.services.impl;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import pe.edu.vallegrande.vgmsorganizations.application.services.StreetService;
 import pe.edu.vallegrande.vgmsorganizations.application.services.UserService;
 import pe.edu.vallegrande.vgmsorganizations.application.services.ZoneService;
-import pe.edu.vallegrande.vgmsorganizations.application.services.StreetService;
 import pe.edu.vallegrande.vgmsorganizations.domain.enums.Constants;
 import pe.edu.vallegrande.vgmsorganizations.domain.models.User;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.adapter.out.UserAuthClient;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.external.CreateAdminRequest;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.external.CreateAdminResponse;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.request.UserCreateRequest;
+import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.response.StreetResponse;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.response.UserResponse;
+import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.response.ZoneResponse;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.exception.CustomException;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.repository.UserRepository;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.Optional;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
 
-    @Autowired
-    private UserRepository userRepository;
-    
-    @Autowired
-    private UserAuthClient userAuthClient;
-    
-    @Autowired
-    private ZoneService zoneService;
-    
-    @Autowired
-    private StreetService streetService;
+    private final UserRepository userRepository;
+    private final UserAuthClient userAuthClient;
+    private final ZoneService zoneService;
+    private final StreetService streetService;
 
+    @Override
+    public Mono<CreateAdminResponse> createAdmin(UserCreateRequest userRequest, String organizationId) {
+        log.debug("Attempting to create admin for organization {}: {}", organizationId, userRequest.getEmail());
+
+        // 1. Intentar obtener la primera zona de la organización de forma opcional.
+        Mono<ZoneResponse> optionalZoneMono = zoneService.findByOrganizationId(organizationId).next().cache();
+
+        // 2. Basado en la zona (si existe), intentar obtener la primera calle de forma opcional.
+        Mono<StreetResponse> optionalStreetMono = optionalZoneMono
+                .flatMap(zone -> streetService.findByZoneId(zone.getZoneId()).next())
+                .cache();
+
+        // 3. Combinar los resultados opcionales de zona y calle.
+        return Mono.zip(
+                optionalZoneMono.map(Optional::of).defaultIfEmpty(Optional.empty()),
+                optionalStreetMono.map(Optional::of).defaultIfEmpty(Optional.empty())
+        ).flatMap(tuple -> {
+            Optional<ZoneResponse> zoneOpt = tuple.getT1();
+            Optional<StreetResponse> streetOpt = tuple.getT2();
+
+            log.debug("Found zone: {}, Found street: {}", zoneOpt.isPresent(), streetOpt.isPresent());
+
+            // 4. Construir la solicitud para ms-users, incluyendo IDs de zona/calle si se encontraron.
+            CreateAdminRequest externalRequest = CreateAdminRequest.builder()
+                    .firstName(userRequest.getFirstName())
+                    .lastName(userRequest.getLastName())
+                    .documentType(userRequest.getDocumentType())
+                    .documentNumber(userRequest.getDocumentNumber())
+                    .email(userRequest.getEmail())
+                    .phone(userRequest.getPhone())
+                    .address(userRequest.getAddress())
+                    .organizationId(organizationId)
+                    .zoneId(zoneOpt.map(ZoneResponse::getZoneId).orElse(null))
+                    .streetId(streetOpt.map(StreetResponse::getStreetId).orElse(null))
+                    .roles(userRequest.getRoles() != null ? userRequest.getRoles() : Collections.singletonList("ADMIN"))
+                    .build();
+
+            log.debug("Prepared request for ms-users: {}", externalRequest);
+
+            // 5. Llamar al microservicio de usuarios para crear el admin.
+            return userAuthClient.createAdmin(externalRequest, organizationId)
+                    .flatMap(response -> {
+                        // 6. Si la creación externa fue exitosa, guardar una copia localmente.
+                        if (response != null && response.getUserId() != null) {
+                            log.debug("Admin created successfully in ms-users (userId: {}), now saving locally.", response.getUserId());
+
+                            User localUser = new User();
+                            localUser.setUserId(response.getUserId());
+                            localUser.setOrganizationId(organizationId); // Asignar el ID de la organización
+                            localUser.setName(userRequest.getFirstName() + " " + userRequest.getLastName());
+                            localUser.setEmail(userRequest.getEmail());
+                            localUser.setStatus(Constants.ACTIVE.name());
+                            localUser.setCreatedAt(LocalDateTime.now());
+
+                            return userRepository.save(localUser)
+                                    .doOnSuccess(savedUser -> log.debug("Local user record saved successfully for userId: {}", savedUser.getUserId()))
+                                    .thenReturn(response); // Devolver la respuesta original.
+                        } else {
+                            log.error("Failed to create admin in ms-users. Response: {}", response);
+                            return Mono.error(new CustomException(HttpStatus.BAD_REQUEST.value(),
+                                    "Admin creation failed in external service",
+                                    response != null ? response.getMessage() : "No response from user service"));
+                        }
+                    });
+        }).doOnError(error -> log.error("An unexpected error occurred during admin creation flow: {}", error.getMessage(), error));
+    }
 
     @Override
     public Flux<User> getAll() {
-        return userRepository.findAll()
-                .doOnNext(user -> log.info("User retrieved: {}", user));
+        return userRepository.findAll();
     }
 
     @Override
@@ -65,8 +128,8 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public Mono<UserResponse> save(UserCreateRequest request) {
-        log.info("Creating user with email: {}", request.getEmail());
-        
+        log.debug("Creating user with email: {}", request.getEmail());
+
         return userRepository.existsByEmail(request.getEmail())
                 .flatMap(exists -> {
                     if (exists) {
@@ -76,7 +139,6 @@ public class UserServiceImpl implements UserService {
                                 "The email " + request.getEmail() + " is already registered"));
                     }
 
-                    // Validar que el usuario existe en MS-USERS antes de crear localmente
                     return userAuthClient.validateUserByEmail(request.getEmail())
                             .flatMap(validateResponse -> {
                                 if (!validateResponse.isExists()) {
@@ -87,11 +149,10 @@ public class UserServiceImpl implements UserService {
                                             "The user " + request.getEmail() + " must exist in MS-USERS first"));
                                 }
 
-                                // Crear usuario local
                                 User user = new User();
-                                user.setName(request.getName()); // usa el helper method
+                                user.setName(request.getFirstName() + " " + request.getLastName());
                                 user.setEmail(request.getEmail());
-                                user.setPassword("temp_password"); // No tenemos password en el nuevo request
+                                user.setPassword("temp_password");
                                 user.setCreatedAt(LocalDateTime.now());
                                 user.setStatus(Constants.ACTIVE.name());
 
@@ -158,77 +219,4 @@ public class UserServiceImpl implements UserService {
                     return userRepository.save(user);
                 });
     }
-
-    @Override
-    public Mono<CreateAdminResponse> createAdmin(UserCreateRequest userRequest, String organizationId) {
-        log.info("Creating admin user for organization {}: {}", organizationId, userRequest.getEmail());
-        
-        // Obtener la primera zona y calle de la organización para completar la request
-        return zoneService.findByOrganizationId(organizationId)
-                .next() // Tomar la primera zona
-                .flatMap(zone -> 
-                    streetService.findByZoneId(zone.getZoneId())
-                            .next() // Tomar la primera calle
-                            .map(street -> {
-                                // Crear la solicitud con los datos reales del usuario
-                                return CreateAdminRequest.builder()
-                                        .firstName(userRequest.getFirstName())
-                                        .lastName(userRequest.getLastName())
-                                        .documentType(userRequest.getDocumentType())
-                                        .documentNumber(userRequest.getDocumentNumber())
-                                        .email(userRequest.getEmail())
-                                        .phone(userRequest.getPhone())
-                                        .address(userRequest.getAddress())
-                                        .organizationId(organizationId)
-                                        .streetId(street.getStreetId()) // ID real de la calle
-                                        .zoneId(zone.getZoneId()) // ID real de la zona
-                                        .roles(userRequest.getRoles() != null ? userRequest.getRoles() : java.util.Arrays.asList("ADMIN"))
-                                        .build();
-                            })
-                            .switchIfEmpty(Mono.fromSupplier(() -> {
-                                // Si no hay calles, usar solo la zona real
-                                return CreateAdminRequest.builder()
-                                        .firstName(userRequest.getFirstName())
-                                        .lastName(userRequest.getLastName())
-                                        .documentType(userRequest.getDocumentType())
-                                        .documentNumber(userRequest.getDocumentNumber())
-                                        .email(userRequest.getEmail())
-                                        .phone(userRequest.getPhone())
-                                        .address(userRequest.getAddress())
-                                        .organizationId(organizationId)
-                                        .streetId("pending") // Marcador para calle pendiente
-                                        .zoneId(zone.getZoneId()) // ID real de la zona
-                                        .roles(userRequest.getRoles() != null ? userRequest.getRoles() : java.util.Arrays.asList("ADMIN"))
-                                        .build();
-                            }))
-                )
-                .switchIfEmpty(Mono.fromSupplier(() -> {
-                    // Si no hay zonas, crear con organización solamente
-                    log.warn("No zones found for organization {}, creating admin without zone/street", organizationId);
-                    return CreateAdminRequest.builder()
-                            .firstName(userRequest.getFirstName())
-                            .lastName(userRequest.getLastName())
-                            .documentType(userRequest.getDocumentType())
-                            .documentNumber(userRequest.getDocumentNumber())
-                            .email(userRequest.getEmail())
-                            .phone(userRequest.getPhone())
-                            .address(userRequest.getAddress())
-                            .organizationId(organizationId)
-                            .streetId("pending")
-                            .zoneId("pending")
-                            .roles(userRequest.getRoles() != null ? userRequest.getRoles() : java.util.Arrays.asList("ADMIN"))
-                            .build();
-                }))
-                .doOnNext(request -> {
-                    log.info("Sending CreateAdminRequest to MS-USERS: firstName={}, lastName={}, email={}, documentType={}, documentNumber={}, phone={}, address={}, organizationId={}, zoneId={}, streetId={}, roles={}", 
-                            request.getFirstName(), request.getLastName(), request.getEmail(), 
-                            request.getDocumentType(), request.getDocumentNumber(), request.getPhone(), 
-                            request.getAddress(), request.getOrganizationId(), request.getZoneId(), 
-                            request.getStreetId(), request.getRoles());
-                })
-                .flatMap(request -> userAuthClient.createAdmin(request, organizationId))
-                .doOnSuccess(response -> log.info("Admin user created successfully in MS-USERS: {}", response.getUserId()))
-                .doOnError(error -> log.error("Error creating admin user in MS-USERS: {}", error.getMessage()));
-    }
-    // Removed helper methods as we now use firstName/lastName directly
 }

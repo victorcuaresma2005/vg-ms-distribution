@@ -11,4 +11,5 @@ public interface UserRepository extends ReactiveMongoRepository<User, String> {
     Mono<User> findByEmail(String email);
     Flux<User> findAllByStatus(String status);
     Mono<Boolean> existsByEmail(String email);
+    Flux<User> findByOrganizationId(String organizationId);
 }

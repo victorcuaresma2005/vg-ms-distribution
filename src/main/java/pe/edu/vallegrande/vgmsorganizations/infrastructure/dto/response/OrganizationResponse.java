@@ -4,6 +4,7 @@ import lombok.Builder;
 import lombok.Data;
 import pe.edu.vallegrande.vgmsorganizations.domain.enums.Constants;
 
+import java.time.Instant;
 import java.util.List;
 
 @Data
@@ -15,6 +16,9 @@ public class OrganizationResponse {
     private String legalRepresentative;
     private String address;
     private String phone;
-    private Constants status; // ✅ Tipo corregido
+    private String logo;
+    private Constants status;
+    private Instant createdAt;
+    private Instant updatedAt;
     private List<ZoneResponse> zones;
 }

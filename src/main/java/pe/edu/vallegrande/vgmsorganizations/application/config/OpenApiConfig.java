@@ -1,5 +1,7 @@
 package pe.edu.vallegrande.vgmsorganizations.application.config;
 
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
@@ -7,10 +9,15 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- 
  * Configuración de OpenAPI/Swagger para el microservicio de organizaciones
  */
 @Configuration
+@SecurityScheme(
+        name = "bearerAuth",
+        type = SecuritySchemeType.HTTP,
+        scheme = "bearer",
+        bearerFormat = "JWT"
+)
 public class OpenApiConfig {
 
      @Bean
@@ -18,7 +25,7 @@ public class OpenApiConfig {
           return new OpenAPI()
                     .info(new Info()
                               .title("VG Microservicio de Organizaciones")
-                              .description("API para gestión de organizaciones del sistema JASS Digital")
+                              .description("API para gestión de organizaciones del sistema JASS Digital. La mayoría de los endpoints requieren un token JWT.")
                               .version("1.0.0")
                               .contact(new Contact()
                                         .name("Valle Grande")

@@ -8,6 +8,7 @@ import pe.edu.vallegrande.vgmsorganizations.domain.models.Organization;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.request.OrganizationRequest;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.dto.response.*;
 import pe.edu.vallegrande.vgmsorganizations.infrastructure.repository.*;
+import pe.edu.vallegrande.vgmsorganizations.infrastructure.adapter.out.UserAuthClient;
 import pe.edu.vallegrande.vgmsorganizations.application.services.OrganizationService;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -21,46 +22,51 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final OrganizationRepository organizationRepository;
     private final ZoneRepository zoneRepository;
     private final StreetRepository streetRepository;
+    private final UserRepository userRepository;
+    private final UserAuthClient userAuthClient;
 
-    // Inyectamos las propiedades del archivo de configuración
+
     @Value("${microservices.users.base-url}")
     private String userServiceUri;
-    @Value("${microservices.users.timeout}")
+    @Value("${microservices.users.timeout:10000}")
     private int userServiceTimeout;
 
-   @Override
-public Mono<OrganizationResponse> create(OrganizationRequest request) {
-    return generateNextCode()
-            .flatMap(code -> {
-                Organization organization = Organization.builder()
-                        .organizationCode(code) // Código generado automáticamente
-                        .organizationName(request.getOrganizationName())
-                        .legalRepresentative(request.getLegalRepresentative())
-                        .address(request.getAddress())
-                        .phone(request.getPhone())
-                        .status(Constants.ACTIVE)
-                        .createdAt(Instant.now())
-                        .updatedAt(Instant.now())
-                        .build();
+    @Override
+    public Mono<OrganizationResponse> create(OrganizationRequest request) {
+        return generateNextCode()
+                .flatMap(code -> {
+                    Organization organization = Organization.builder()
+                            .organizationCode(code)
+                            .organizationName(request.getOrganizationName())
+                            .legalRepresentative(request.getLegalRepresentative())
+                            .address(request.getAddress())
+                            .phone(request.getPhone())
+                            .logo(request.getLogo()) // Guardar el logo
+                            .status(Constants.ACTIVE)
+                            .createdAt(Instant.now())
+                            .updatedAt(Instant.now())
+                            .build();
 
-                return organizationRepository.save(organization);
-            })
-            .map(saved -> OrganizationResponse.builder()
-                    .organizationId(saved.getOrganizationId())
-                    .organizationCode(saved.getOrganizationCode())
-                    .organizationName(saved.getOrganizationName())
-                    .legalRepresentative(saved.getLegalRepresentative())
-                    .address(saved.getAddress())
-                    .phone(saved.getPhone())
-                    .status(saved.getStatus())
-                    .build());
-}
+                    return organizationRepository.save(organization);
+                })
+                .map(saved -> OrganizationResponse.builder()
+                        .organizationId(saved.getOrganizationId())
+                        .organizationCode(saved.getOrganizationCode())
+                        .organizationName(saved.getOrganizationName())
+                        .legalRepresentative(saved.getLegalRepresentative())
+                        .address(saved.getAddress())
+                        .phone(saved.getPhone())
+                        .logo(saved.getLogo()) // Devolver el logo
+                        .status(saved.getStatus())
+                        .createdAt(saved.getCreatedAt())
+                        .updatedAt(saved.getUpdatedAt())
+                        .build());
+    }
 
     @Override
     public Flux<OrganizationResponse> findAll() {
-        return organizationRepository.findAllByStatus(Constants.ACTIVE) // Mostrar solo activos
+        return organizationRepository.findAllByStatus(Constants.ACTIVE)
                 .flatMap(org -> {
-                    // Si la organización no tiene código, generarlo
                     if (org.getOrganizationCode() == null || org.getOrganizationCode().isEmpty()) {
                         return generateNextCode()
                                 .flatMap(code -> {
@@ -83,12 +89,11 @@ public Mono<OrganizationResponse> create(OrganizationRequest request) {
     public Mono<OrganizationResponse> update(String id, OrganizationRequest request) {
         return organizationRepository.findById(id)
                 .flatMap(existing -> {
-                    // Mantener el código existente, solo actualizar los otros campos
-                    // existing.setOrganizationCode(request.getOrganizationCode()); // NO actualizar el código
                     existing.setOrganizationName(request.getOrganizationName());
                     existing.setLegalRepresentative(request.getLegalRepresentative());
                     existing.setAddress(request.getAddress());
                     existing.setPhone(request.getPhone());
+                    existing.setLogo(request.getLogo()); // Actualizar el logo
                     existing.setUpdatedAt(Instant.now());
                     return organizationRepository.save(existing);
                 })
@@ -100,23 +105,52 @@ public Mono<OrganizationResponse> create(OrganizationRequest request) {
         return organizationRepository.findById(id)
                 .switchIfEmpty(Mono.error(new RuntimeException("Organización no encontrada")))
                 .flatMap(org -> {
-                    org.setStatus(Constants.INACTIVE); // Soft delete
+                    org.setStatus(Constants.INACTIVE);
                     org.setUpdatedAt(Instant.now());
                     return organizationRepository.save(org);
                 })
                 .then();
     }
+
     @Override
     public Mono<Void> restore(String id) {
         return organizationRepository.findById(id)
                 .switchIfEmpty(Mono.error(new RuntimeException("Organización no encontrada")))
                 .flatMap(org -> {
-                    org.setStatus(Constants.ACTIVE); // Restore
+                    org.setStatus(Constants.ACTIVE);
                     org.setUpdatedAt(Instant.now());
                     return organizationRepository.save(org);
                 })
                 .then();
     }
+
+    @Override
+    public Flux<OrganizationWithAdminsResponse> getOrganizationsWithAdmins() {
+        return organizationRepository.findAll().flatMap(organization ->
+                userAuthClient.getAdminsByOrganizationId(organization.getOrganizationId())
+                        .map(user -> AdminUserResponse.builder()
+                                .userId(user.getId())
+                                .name(user.getFirstName() + " " + user.getLastName())
+                                .email(user.getEmail())
+                                .status(user.getStatus())
+                                .build())
+                        .collectList()
+                        .map(admins -> OrganizationWithAdminsResponse.builder()
+                                .organizationId(organization.getOrganizationId())
+                                .organizationCode(organization.getOrganizationCode())
+                                .organizationName(organization.getOrganizationName())
+                                .legalRepresentative(organization.getLegalRepresentative())
+                                .address(organization.getAddress())
+                                .phone(organization.getPhone())
+                                .logo(organization.getLogo())
+                                .status(organization.getStatus())
+                                .createdAt(organization.getCreatedAt())
+                                .updatedAt(organization.getUpdatedAt())
+                                .admins(admins)
+                                .build())
+        );
+    }
+
     private Mono<OrganizationResponse> mapToOrganizationResponse(Organization org) {
         return zoneRepository.findAllByOrganizationId(org.getOrganizationId())
                 .flatMap(zone -> streetRepository.findAllByZoneId(zone.getZoneId())
@@ -147,12 +181,15 @@ public Mono<OrganizationResponse> create(OrganizationRequest request) {
                         .legalRepresentative(org.getLegalRepresentative())
                         .address(org.getAddress())
                         .phone(org.getPhone())
+                        .logo(org.getLogo()) // Devolver el logo
                         .status(org.getStatus())
+                        .createdAt(org.getCreatedAt())
+                        .updatedAt(org.getUpdatedAt())
                         .zones(zones)
                         .build());
     }
 
-     private Mono<String> generateNextCode() {
+    private Mono<String> generateNextCode() {
         return organizationRepository.findAll()
                 .filter(org -> org.getOrganizationCode() != null && !org.getOrganizationCode().isEmpty())
                 .sort((s1, s2) -> s2.getOrganizationCode().compareTo(s1.getOrganizationCode()))
@@ -171,7 +208,4 @@ public Mono<OrganizationResponse> create(OrganizationRequest request) {
                 })
                 .defaultIfEmpty("JASS001");
     }
-
-
-
 }
