@@ -1,5 +1,3 @@
-
-
 spring:
      application:
           name: ${NOMBRE_MICROSERVICIO:vg-ms-organizations}
@@ -21,9 +19,9 @@ spring:
 # CONFIGURACIÓN DEL SERVIDOR
 # =============================================================================
 server:
-     port: 8081
+     port: 8086
      servlet:
-          context-path: /jass/ms-organizations
+          context-path: /jass/ms-distribution
      forward-headers-strategy: framework
 
 # =============================================================================
@@ -84,11 +82,18 @@ app:
 microservices:
      users:
           name: ms-users
-          base-url: ${MS_USERS_URL:http://lab.vallegrande.edu.pe/jass/ms-users}
+          base-url: ${MS_USERS_URL:https://lab.vallegrande.edu.pe/jass/ms-users}
           endpoints:
+               admins: /internal/organizations/{organizationId}/admins
+               users: /internal/organizations/{organizationId}/users
+               clients: /internal/organizations/{organizationId}/clients
+               userById: /internal/users/{userId}
                create-admin: /internal/organizations/{organizationId}/create-admin
                validate: /internal/users/validate
-          timeout: 10000
+          timeout:
+               connection: 10000
+               read: 10000
+               write: 10000
 
 # =============================================================================
 # CONFIGURACIÓN DE ACTUATOR (MONITOREO)

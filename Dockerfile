@@ -17,5 +17,5 @@ RUN addgroup -g 1001 -S appgroup && \
     adduser -u 1001 -S appuser -G appgroup
 USER appuser
 
-EXPOSE 8081
+EXPOSE 8086
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]
