@@ -12,10 +12,10 @@
 	</parent>
 
 	<groupId>pe.edu.vallegrande</groupId>
-	<artifactId>vg-ms-organizations</artifactId>
+	<artifactId>vg-ms-distribution</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>vg-ms-organizations</name>
-	<description>vg-ms-organizations</description>
+	<name>vg-ms-distribution</name>
+	<description>vg-ms-distribution</description>
 
 	<properties>
 		<java.version>17</java.version>

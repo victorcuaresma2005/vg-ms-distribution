@@ -7,7 +7,7 @@ RUN ./mvnw clean package -DskipTests
 # Stage final con JRE más ligero
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
-COPY --from=builder /app/target/vg-ms-organizations-0.0.1-SNAPSHOT.jar app.jar
+COPY --from=builder /app/target/vg-ms-distribution-0.0.1-SNAPSHOT.jar app.jar
 
 # Configuraciones para optimizar el contenedor
 ENV JAVA_OPTS="-Xms512m -Xmx1024m -XX:+UseG1GC -XX:+UseContainerSupport"
