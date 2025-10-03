@@ -1,6 +1,6 @@
 spring:
      application:
-          name: ${NOMBRE_MICROSERVICIO:vg-ms-organizations}
+          name: ${NOMBRE_MICROSERVICIO:vg-ms-distribution}
      data:
           mongodb:
                uri: mongodb+srv://${MONGO_USERNAME:sistemajass}:${MONGO_PASSWORD:ZC7O1Ok40SwkfEje}@sistemajass.jn6cpoz.mongodb.net/${MONGO_DATABASE:JASS_DIGITAL}?retryWrites=true&w=majority
@@ -73,8 +73,6 @@ app:
      description: Microservicio para gestión de Usuarios y Autenticación del Sistema JASS Digital
      version: 2.0.0
      organization: Valle Grande
-
-
 
 # =============================================================================
 # CONFIGURACIÓN DE CLIENTES EXTERNOS (OTROS MICROSERVICIOS)
